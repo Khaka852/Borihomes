@@ -1,5 +1,12 @@
 <div class="profile-head">
-  <% if (agent.photo_url) { %><img class="agent-avatar" src="<%= agent.photo_url %>" alt="<%= agent.name %>" />
+  <% if (agent.photo_url) { %>
+    <button type="button" class="photo-btn" aria-label="View photo larger" onclick="document.getElementById('photoView').showModal()">
+      <img class="agent-avatar" src="<%= agent.photo_url %>" alt="<%= agent.name %>" />
+    </button>
+    <dialog id="photoView" class="photo-view" onclick="this.close()">
+      <img src="<%= agent.photo_url %>" alt="<%= agent.name %>" />
+      <button type="button" class="btn btn-outline btn-sm">Close</button>
+    </dialog>
   <% } else { %><span class="agent-avatar" aria-hidden="true"><%= agent.name.charAt(0).toUpperCase() %></span><% } %>
   <div>
     <h1><%= agent.name %></h1>

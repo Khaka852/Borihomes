@@ -21,7 +21,7 @@ async function fullPropertyView(r) {
   const agent = r.agent_id
     ? await db.prepare('SELECT u.name FROM agents a JOIN users u ON u.id = a.user_id WHERE a.id = ?').get(r.agent_id)
     : null;
-  return toPrivateProperty(r, images, priv, agent ? agent.name : null, landlord);
+  return { ...toPrivateProperty(r, images, priv, agent ? agent.name : null, landlord), agent_id: r.agent_id };
 }
 
 // ---- Stats ----
@@ -169,11 +169,24 @@ router.put('/properties/:id/status', async (req, res) => {
   res.json({ ok: true });
 });
 
+// Move a listing to another agent (or leave it unassigned). Open customer
+// requests move with it, so the new agent can follow them up.
 router.put('/properties/:id/assign', async (req, res) => {
   const row = await db.prepare('SELECT * FROM properties WHERE property_id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Not found.' });
-  const { agent_id } = req.body;
-  await db.prepare('UPDATE properties SET agent_id = ? WHERE id = ?').run(agent_id, row.id);
+  const agentId = req.body.agent_id ? Number(req.body.agent_id) : null;
+  if (agentId && !(await db.prepare('SELECT id FROM agents WHERE id = ?').get(agentId))) {
+    return res.status(400).json({ error: 'That agent does not exist.' });
+  }
+  if (agentId === row.agent_id) return res.json({ ok: true });
+
+  await db.prepare("UPDATE properties SET agent_id = ?, updated_at = datetime('now') WHERE id = ?").run(agentId, row.id);
+  await db.prepare("UPDATE enquiries SET assigned_agent_id = ? WHERE property_id = ? AND status != 'Closed'").run(agentId, row.id);
+  await db.prepare("UPDATE inspections SET agent_id = ? WHERE property_id = ? AND status IN ('Pending','Confirmed')").run(agentId, row.id);
+  // The previous agent's unanswered change request no longer applies.
+  await db.prepare("UPDATE property_edits SET status = 'cancelled' WHERE property_id = ? AND status = 'pending'").run(row.id);
+  await notify(row.agent_id, `${row.property_id} was moved away from your listings`, '/agent/properties');
+  await notify(agentId, `${row.property_id} was transferred to you`, '/agent/properties');
   res.json({ ok: true });
 });
 
