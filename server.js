@@ -43,6 +43,7 @@ app.use('/api/internal', require('./routes/api/digest'));
 // ---- Page routes ----
 app.use('/agent', require('./routes/agentPages'));
 app.use('/admin', require('./routes/adminPages'));
+app.use('/agents', require('./routes/agentDirectory'));
 app.use('/', require('./routes/pages'));
 
 // 404 handler
