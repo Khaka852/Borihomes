@@ -1,0 +1,18 @@
+<section class="container agent-page">
+  <div class="agent-head">
+    <% if (agent.photo_url) { %><img class="agent-avatar" src="<%= agent.photo_url %>" alt="<%= agent.name %>" />
+    <% } else { %><span class="agent-avatar" aria-hidden="true"><%= agent.name.charAt(0).toUpperCase() %></span><% } %>
+    <h1><%= agent.name %></h1>
+    <% if (agent.bio) { %><p class="agent-bio"><%= agent.bio %></p><% } %>
+    <% if (social) { %><p><%= social.label %>: <a href="<%= social.url %>" target="_blank" rel="noopener nofollow">@<%= social.handle %></a></p><% } %>
+    <% if (whatsapp) { %><a class="btn btn-primary" href="<%= whatsapp %>" target="_blank" rel="noopener">Chat on WhatsApp</a><% } %>
+  </div>
+  <h2>Listed homes</h2>
+  <% if (!properties.length) { %>
+    <p><%= agent.name %> has no listed homes yet. <a href="/properties">Browse all homes</a>.</p>
+  <% } else { %>
+    <div class="property-grid">
+      <% properties.forEach((property) => { %><%- include('partials/property-card', { property }) %><% }) %>
+    </div>
+  <% } %>
+</section>

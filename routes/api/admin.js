@@ -175,7 +175,7 @@ router.put('/properties/:id/assign', async (req, res) => {
 // ---- Agents ----
 router.get('/agents', async (req, res) => {
   const rows = await db.prepare(`
-    SELECT a.id, u.name, u.email, u.phone, a.bio, a.created_at,
+    SELECT a.id, u.name, u.email, u.phone, a.bio, a.created_at, a.profile_published, a.profile_hidden,
       (SELECT COUNT(*) FROM properties p WHERE p.agent_id = a.id) as propertyCount
     FROM agents a JOIN users u ON u.id = a.user_id
     ORDER BY a.created_at DESC
@@ -195,6 +195,14 @@ router.post('/agents', async (req, res) => {
   } catch (e) {
     res.status(400).json({ error: 'Email already in use.' });
   }
+});
+
+// Hide or show an agent's public profile.
+router.put('/agents/:id/visibility', async (req, res) => {
+  const result = await db.prepare('UPDATE agents SET profile_hidden = ? WHERE id = ?')
+    .run(req.body.hidden ? 1 : 0, req.params.id);
+  if (!result.changes) return res.status(404).json({ error: 'Not found.' });
+  res.json({ ok: true });
 });
 
 router.delete('/agents/:id', async (req, res) => {

@@ -1,6 +1,110 @@
-<h2>Profile</h2>
-<div class="table-wrap" style="padding:24px;max-width:480px;">
-  <p><strong>Name:</strong> <%= currentUser.name %></p>
-  <p><strong>Role:</strong> Agent</p>
-  <p style="color:var(--ink-500);font-size:.85rem;">Profile editing is planned for a future version. Contact an administrator to update your details.</p>
+<h2>Your public profile</h2>
+<p style="color:var(--ink-500);max-width:520px;">Customers can see everything here, including a WhatsApp button for your phone number. Saving publishes your profile straight away.</p>
+<div class="table-wrap" style="padding:24px;max-width:520px;">
+  <div id="profileAlert"></div>
+  <form id="profileForm">
+    <div class="form-group">
+      <label for="photoInput">Photo</label>
+      <img id="photoPreview" class="agent-avatar" alt="Your photo" hidden />
+      <% if (cloudName && uploadPreset) { %>
+        <input id="photoInput" type="file" accept="image/*" />
+      <% } else { %>
+        <p>Photo uploads are not set up yet.</p>
+      <% } %>
+    </div>
+    <div class="form-group"><label for="name">Name</label><input class="form-control" id="name" name="name" maxlength="60" required /></div>
+    <div class="form-group"><label for="phone">Phone (WhatsApp)</label><input class="form-control" id="phone" name="phone" inputmode="tel" required /></div>
+    <div class="form-group"><label for="bio">Bio</label><textarea class="form-control" id="bio" name="bio" maxlength="500"></textarea></div>
+    <div class="form-group"><label for="social_platform">Social network</label>
+      <select class="form-control" id="social_platform" name="social_platform">
+        <% Object.entries(platforms).forEach(([key, p]) => { %><option value="<%= key %>"><%= p.label %></option><% }) %>
+      </select>
+    </div>
+    <div class="form-group"><label for="social_handle">Username</label><input class="form-control" id="social_handle" name="social_handle" placeholder="yourname" maxlength="51" autocapitalize="none" /></div>
+    <button class="btn btn-primary btn-block" id="saveBtn" type="submit" disabled>Save profile</button>
+  </form>
+  <p id="viewLink"></p>
 </div>
+<script>
+(function () {
+  const cloudName = <%- JSON.stringify(cloudName) %>;
+  const uploadPreset = <%- JSON.stringify(uploadPreset) %>;
+  const form = document.getElementById('profileForm');
+  const box = document.getElementById('profileAlert');
+  const saveBtn = document.getElementById('saveBtn');
+  const preview = document.getElementById('photoPreview');
+  const photoInput = document.getElementById('photoInput');
+  let photoUrl = '';
+
+  function say(type, message) {
+    box.innerHTML = '';
+    const div = document.createElement('div');
+    div.className = 'alert alert-' + type;
+    div.textContent = message;
+    box.appendChild(div);
+    box.scrollIntoView({ block: 'nearest' });
+  }
+  function showPhoto(url) { if (url) { preview.src = url; preview.hidden = false; } }
+  function showLink(id, visible) {
+    const p = document.getElementById('viewLink');
+    p.innerHTML = '';
+    if (!visible) return;
+    const a = document.createElement('a');
+    a.href = '/agents/' + id;
+    a.textContent = 'View your public profile';
+    p.appendChild(a);
+  }
+
+  async function load() {
+    const res = await fetch('/api/agent/profile');
+    const data = await res.json();
+    if (!res.ok) return say('error', data.error || 'Could not load your profile. Log in again.');
+    ['name', 'phone', 'bio', 'social_handle'].forEach((k) => { form.elements[k].value = data[k] || ''; });
+    if (data.social_platform) form.elements.social_platform.value = data.social_platform;
+    photoUrl = data.photo_url || '';
+    showPhoto(photoUrl);
+    showLink(data.id, data.profile_published && !data.profile_hidden);
+    if (data.profile_hidden) say('error', 'The admin has hidden your profile. Contact them for details.');
+    saveBtn.disabled = false;
+  }
+
+  if (photoInput) photoInput.addEventListener('change', async () => {
+    const file = photoInput.files[0];
+    if (!file) return;
+    saveBtn.disabled = true;
+    say('success', 'Uploading photo...');
+    try {
+      const fd = new FormData();
+      fd.append('file', file);
+      fd.append('upload_preset', uploadPreset);
+      const res = await fetch('https://api.cloudinary.com/v1_1/' + cloudName + '/image/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error && data.error.message);
+      photoUrl = data.secure_url;
+      showPhoto(photoUrl);
+      say('success', 'Photo ready. Tap Save profile.');
+    } catch (err) {
+      say('error', 'The photo did not upload. ' + (err.message || 'Try again.'));
+    }
+    saveBtn.disabled = false;
+  });
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    saveBtn.disabled = true;
+    try {
+      const body = Object.assign(Object.fromEntries(new FormData(form)), { photo_url: photoUrl });
+      const res = await fetch('/api/agent/profile', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not save.');
+      say('success', data.hidden ? 'Saved. Your profile is currently hidden by the admin.' : 'Profile saved.');
+      showLink(data.id, !data.hidden);
+    } catch (err) {
+      say('error', err.message);
+    }
+    saveBtn.disabled = false;
+  });
+
+  load();
+})();
+</script>

@@ -31,10 +31,12 @@ function closeModal(id){document.getElementById(id).classList.remove('open');}
 async function loadAgents() {
   const res = await fetch('/api/admin/agents');
   const data = await res.json();
+  // Agents type their own names and phone numbers, so escape before showing.
+  const esc = (v) => String(v || '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
   document.getElementById('agentRows').innerHTML = data.results.map(a => `
     <tr>
-      <td>${a.name}</td><td>${a.email}</td><td>${a.phone || ''}</td><td>${a.propertyCount}</td>
-      <td><button class="btn btn-sm btn-danger" onclick="deleteAgent(${a.id})">Remove</button></td>
+      <td>${esc(a.name)}</td><td>${esc(a.email)}</td><td>${esc(a.phone)}</td><td>${a.propertyCount}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="setHidden(${a.id}, ${a.profile_hidden ? 0 : 1})">${a.profile_hidden ? 'Show profile' : 'Hide profile'}</button> <button class="btn btn-sm btn-danger" onclick="deleteAgent(${a.id})">Remove</button></td>
     </tr>
   `).join('') || '<tr><td colspan="5">No agents yet.</td></tr>';
 }
@@ -49,6 +51,11 @@ document.getElementById('agentForm').addEventListener('submit', async (e) => {
     closeModal('addAgentModal'); e.target.reset(); loadAgents();
   } catch (err) { alertBox.innerHTML = `<div class="alert alert-error">${err.message}</div>`; }
 });
+async function setHidden(id, hidden) {
+  const res = await fetch(`/api/admin/agents/${id}/visibility`, { method: 'PUT', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ hidden }) });
+  if (!res.ok) alert('Could not change this profile.');
+  loadAgents();
+}
 async function deleteAgent(id) {
   if (!confirm('Remove this agent? Their properties will be unassigned.')) return;
   const res = await fetch(`/api/admin/agents/${id}`, { method: 'DELETE' });

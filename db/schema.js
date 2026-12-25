@@ -153,6 +153,19 @@ async function createSchema() {
     await db.exec(`ALTER TABLE properties ADD COLUMN extra_fees TEXT`);
   }
 
+  // Public agent profiles. A profile only appears once the agent has saved it
+  // (profile_published) and while the admin hasn't hidden it (profile_hidden).
+  const agentColumns = (await db.prepare('PRAGMA table_info(agents)').all()).map((c) => c.name);
+  const newAgentColumns = {
+    social_platform: 'TEXT',
+    social_handle: 'TEXT',
+    profile_published: 'INTEGER NOT NULL DEFAULT 0',
+    profile_hidden: 'INTEGER NOT NULL DEFAULT 0',
+  };
+  for (const [name, type] of Object.entries(newAgentColumns)) {
+    if (!agentColumns.includes(name)) await db.exec(`ALTER TABLE agents ADD COLUMN ${name} ${type}`);
+  }
+
   // Changes agents ask to make to LIVE listings. Nothing in here touches the
   // public listing until the admin approves it.
   await db.exec(`

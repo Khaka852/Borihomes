@@ -15,6 +15,9 @@ router.use(requireApiRole('agent'));
 // Requests to change a listing (these wait for admin approval).
 router.use('/properties/:id/edits', require('./agentEdits'));
 
+// The agent's public profile.
+router.use('/profile', require('./agentProfile'));
+
 // List properties assigned to this agent (with private data — agent is authorised for their own listings)
 router.get('/properties', async (req, res) => {
   const rows = await db.prepare('SELECT * FROM properties WHERE agent_id = ? ORDER BY created_at DESC').all(req.user.agentId);

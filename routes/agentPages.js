@@ -4,6 +4,8 @@ const db = require('../db/connection');
 const { requirePageRole } = require('../middleware/auth');
 const { KNOWN_AREAS } = require('../utils/locations');
 
+const { PLATFORMS } = require('../utils/social');
+
 router.use(requirePageRole('agent'));
 
 router.get('/', async (req, res) => {
@@ -44,7 +46,15 @@ router.get('/inspections', (req, res) => {
 });
 
 router.get('/profile', (req, res) => {
-  res.render('agent/profile', { title: 'Profile — BoriHomes', layout: 'agent/_layout' });
+  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || null;
+  const uploadPreset = process.env.CLOUDINARY_UPLOAD_PRESET || null;
+  res.render('agent/profile', {
+    title: 'Profile — BoriHomes',
+    layout: 'agent/_layout',
+    platforms: PLATFORMS,
+    cloudName,
+    uploadPreset,
+  });
 });
 
 module.exports = router;

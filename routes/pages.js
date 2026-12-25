@@ -110,7 +110,7 @@ router.get('/become-agent', (req, res) => res.render('become-agent', {
 // so new listings get discovered by search engines without any manual work.
 router.get('/sitemap.xml', async (req, res) => {
   const siteUrl = (process.env.SITE_URL || 'https://borihomes.onrender.com').replace(/\/$/, '');
-  const staticPages = ['', '/properties', '/about', '/how-it-works', '/contact'];
+  const staticPages = ['', '/agents', '/properties', '/about', '/how-it-works', '/contact'];
   const properties = await db.prepare(`SELECT property_id, updated_at FROM properties WHERE approval_status='approved'`).all();
 
   const urls = [
