@@ -3,7 +3,7 @@ const express = require('express');
 const router = express.Router();
 const db = require('../db/connection');
 const { toPublicProperty } = require('../utils/propertySerializer');
-const { socialLink } = require('../utils/social');
+const { socialLinks } = require('../utils/social');
 const { buildWhatsAppLink } = require('../utils/whatsapp');
 
 const VISIBLE = 'a.profile_published = 1 AND a.profile_hidden = 0';
@@ -23,7 +23,7 @@ router.get('/', async (req, res) => {
 
 router.get('/:id', async (req, res) => {
   const agent = await db.prepare(`
-    SELECT a.id, u.name, u.phone, a.bio, a.photo_url, a.social_platform, a.social_handle
+    SELECT a.id, u.name, u.phone, a.bio, a.photo_url, a.social_platform, a.social_handle, a.profession, a.social_platform2, a.social_handle2
     FROM agents a JOIN users u ON u.id = a.user_id
     WHERE a.id = ? AND ${VISIBLE}
   `).get(req.params.id);
@@ -45,7 +45,7 @@ router.get('/:id', async (req, res) => {
     description: `Homes listed by ${agent.name} on BoriHomes, Bori, Rivers State.`,
     ogImage: agent.photo_url || undefined,
     agent,
-    social: socialLink(agent.social_platform, agent.social_handle),
+    socials: socialLinks(agent),
     whatsapp: buildWhatsAppLink(agent.phone, `Hello ${agent.name}, I saw your profile on BoriHomes.`),
     properties,
   });

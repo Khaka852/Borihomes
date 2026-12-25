@@ -15,6 +15,17 @@ router.use(requireApiRole('agent'));
 // Requests to change a listing (these wait for admin approval).
 router.use('/properties/:id/edits', require('./agentEdits'));
 
+// The notification bell.
+router.get('/notifications', async (req, res) => {
+  const results = await db.prepare('SELECT * FROM notifications WHERE agent_id = ? ORDER BY id DESC LIMIT 30').all(req.user.agentId);
+  const unread = (await db.prepare('SELECT COUNT(*) c FROM notifications WHERE agent_id = ? AND is_read = 0').get(req.user.agentId)).c;
+  res.json({ results, unread });
+});
+router.put('/notifications/read', async (req, res) => {
+  await db.prepare('UPDATE notifications SET is_read = 1 WHERE agent_id = ? AND id <= ?').run(req.user.agentId, Number(req.body.upTo) || 0);
+  res.json({ ok: true });
+});
+
 // The agent's public profile.
 router.use('/profile', require('./agentProfile'));
 

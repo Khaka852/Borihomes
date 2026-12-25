@@ -20,4 +20,11 @@ function socialLink(platform, handle) {
   return { label: PLATFORMS[platform].label, handle, url: PLATFORMS[platform].base + handle };
 }
 
-module.exports = { PLATFORMS, cleanHandle, isValidHandle, socialLink };
+function socialLinks(agent) {
+  return [
+    socialLink(agent.social_platform, agent.social_handle),
+    socialLink(agent.social_platform2, agent.social_handle2),
+  ].filter(Boolean);
+}
+
+module.exports = { PLATFORMS, cleanHandle, isValidHandle, socialLink, socialLinks };

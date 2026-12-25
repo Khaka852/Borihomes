@@ -1,4 +1,3 @@
-<h2>Your public profile</h2>
 <p style="color:var(--ink-500);max-width:520px;">Customers can see everything here, including a WhatsApp button for your phone number. Saving publishes your profile straight away.</p>
 <div class="table-wrap" style="padding:24px;max-width:520px;">
   <div id="profileAlert"></div>
@@ -15,12 +14,19 @@
     <div class="form-group"><label for="name">Name</label><input class="form-control" id="name" name="name" maxlength="60" required /></div>
     <div class="form-group"><label for="phone">Phone (WhatsApp)</label><input class="form-control" id="phone" name="phone" inputmode="tel" required /></div>
     <div class="form-group"><label for="bio">Bio</label><textarea class="form-control" id="bio" name="bio" maxlength="500"></textarea></div>
+    <div class="form-group"><label for="profession">Profession</label><input class="form-control" id="profession" name="profession" maxlength="80" /></div>
     <div class="form-group"><label for="social_platform">Social network</label>
       <select class="form-control" id="social_platform" name="social_platform">
         <% Object.entries(platforms).forEach(([key, p]) => { %><option value="<%= key %>"><%= p.label %></option><% }) %>
       </select>
     </div>
     <div class="form-group"><label for="social_handle">Username</label><input class="form-control" id="social_handle" name="social_handle" placeholder="yourname" maxlength="51" autocapitalize="none" /></div>
+    <div class="form-group"><label for="social_platform2">Second social network</label>
+      <select class="form-control" id="social_platform2" name="social_platform2">
+        <% Object.entries(platforms).forEach(([key, p]) => { %><option value="<%= key %>"><%= p.label %></option><% }) %>
+      </select>
+    </div>
+    <div class="form-group"><label for="social_handle2">Second username</label><input class="form-control" id="social_handle2" name="social_handle2" maxlength="51" autocapitalize="none" /></div>
     <button class="btn btn-primary btn-block" id="saveBtn" type="submit" disabled>Save profile</button>
   </form>
   <p id="viewLink"></p>
@@ -59,8 +65,9 @@
     const res = await fetch('/api/agent/profile');
     const data = await res.json();
     if (!res.ok) return say('error', data.error || 'Could not load your profile. Log in again.');
-    ['name', 'phone', 'bio', 'social_handle'].forEach((k) => { form.elements[k].value = data[k] || ''; });
+    ['name', 'phone', 'bio', 'social_handle', 'profession', 'social_handle2'].forEach((k) => { form.elements[k].value = data[k] || ''; });
     if (data.social_platform) form.elements.social_platform.value = data.social_platform;
+    if (data.social_platform2) form.elements.social_platform2.value = data.social_platform2;
     photoUrl = data.photo_url || '';
     showPhoto(photoUrl);
     showLink(data.id, data.profile_published && !data.profile_hidden);
@@ -98,7 +105,7 @@
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Could not save.');
       say('success', data.hidden ? 'Saved. Your profile is currently hidden by the admin.' : 'Profile saved.');
-      showLink(data.id, !data.hidden);
+      setTimeout(() => window.location.reload(), 800);
     } catch (err) {
       say('error', err.message);
     }

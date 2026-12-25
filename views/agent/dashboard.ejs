@@ -1,10 +1,20 @@
+<p class="welcome">Welcome back, <%= agent.name %>.</p>
+<%- include('../partials/agent-header', { agent, socials }) %>
 <div class="stat-grid">
-  <div class="stat-card"><div class="num"><%= stats.total %></div><div class="label">Assigned Properties</div></div>
-  <div class="stat-card"><div class="num"><%= stats.available %></div><div class="label">Available</div></div>
-  <div class="stat-card"><div class="num"><%= stats.rented %></div><div class="label">Rented</div></div>
-  <div class="stat-card"><div class="num"><%= stats.newEnquiries %></div><div class="label">New Enquiries</div></div>
-  <div class="stat-card"><div class="num"><%= stats.pendingInspections %></div><div class="label">Pending Inspections</div></div>
+  <a class="stat-card" href="/agent/properties"><div class="num"><%= stats.total %></div><div class="label">Properties</div></a>
+  <a class="stat-card" href="/agent/properties"><div class="num"><%= stats.available %></div><div class="label">Available</div></a>
+  <a class="stat-card" href="/agent/properties"><div class="num"><%= stats.rented %></div><div class="label">Rented</div></a>
+  <a class="stat-card" href="/agent/enquiries"><div class="num"><%= stats.newEnquiries %></div><div class="label">New enquiries</div></a>
+  <a class="stat-card" href="/agent/inspections"><div class="num"><%= stats.pendingInspections %></div><div class="label">Pending inspections</div></a>
 </div>
-<div class="table-wrap" style="padding:20px;">
-  <p style="margin:0;">Welcome back! Use <strong>My Properties</strong> to manage your listings, or <strong>Add Property</strong> to submit a new one for admin approval.</p>
-</div>
+<details class="edit-profile" <%= agent.profile_published ? '' : 'open' %>>
+  <summary class="btn btn-outline btn-sm">Edit profile</summary>
+  <%- include('profile') %>
+</details>
+<h2>Your listings</h2>
+<% if (!properties.length) { %>
+  <p>You have no listings yet. <a href="/agent/add-property">Add your first property</a>.</p>
+<% } else { %>
+  <div class="property-grid"><% properties.forEach((property) => { %><%- include('../partials/property-card', { property }) %><% }) %></div>
+<% } %>
+<script src="/js/carousel.js"></script>

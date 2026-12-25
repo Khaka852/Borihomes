@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
+const { notify } = require('../../utils/notify');
 const db = require('../../db/connection');
 const { requireApiRole } = require('../../middleware/auth');
 const { toPrivateProperty } = require('../../utils/propertySerializer');
@@ -133,7 +134,10 @@ router.put('/properties/:id/approve', async (req, res) => {
   res.json({ ok: true });
 
   // Tell the agent their listing is live — only the first time it's approved.
-  if (row.approval_status !== 'approved') notifyListingApproved(row.property_id);
+  if (row.approval_status !== 'approved') {
+    notifyListingApproved(row.property_id);
+    await notify(row.agent_id, `Your listing ${row.property_id} was approved`, '/agent/properties');
+  }
 });
 
 // Lets admin correct a rating any time after approval too, not just at the moment of approving.
@@ -150,6 +154,7 @@ router.put('/properties/:id/reject', async (req, res) => {
   const row = await db.prepare('SELECT * FROM properties WHERE property_id = ?').get(req.params.id);
   if (!row) return res.status(404).json({ error: 'Not found.' });
   await db.prepare("UPDATE properties SET approval_status='rejected', status='Unavailable' WHERE id = ?").run(row.id);
+  await notify(row.agent_id, `Your listing ${row.property_id} was not approved`, '/agent/properties');
   res.json({ ok: true });
 });
 
@@ -202,6 +207,7 @@ router.put('/agents/:id/visibility', async (req, res) => {
   const result = await db.prepare('UPDATE agents SET profile_hidden = ? WHERE id = ?')
     .run(req.body.hidden ? 1 : 0, req.params.id);
   if (!result.changes) return res.status(404).json({ error: 'Not found.' });
+  await notify(Number(req.params.id), req.body.hidden ? 'The admin has hidden your public profile' : 'Your public profile is no longer hidden', '/agent');
   res.json({ ok: true });
 });
 

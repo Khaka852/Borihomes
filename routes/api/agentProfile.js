@@ -8,7 +8,7 @@ const { PLATFORMS, cleanHandle, isValidHandle } = require('../../utils/social');
 
 async function loadProfile(userId) {
   return db.prepare(`
-    SELECT u.name, u.phone, a.id, a.bio, a.photo_url, a.social_platform, a.social_handle,
+    SELECT u.name, u.phone, a.id, a.bio, a.photo_url, a.social_platform, a.social_handle, a.profession, a.social_platform2, a.social_handle2,
            a.profile_published, a.profile_hidden
     FROM agents a JOIN users u ON u.id = a.user_id WHERE u.id = ?
   `).get(userId);
@@ -30,6 +30,9 @@ router.put('/', async (req, res) => {
   const photo = text(req.body.photo_url);
   const platform = text(req.body.social_platform);
   const handle = cleanHandle(text(req.body.social_handle));
+  const profession = text(req.body.profession);
+  const platform2 = text(req.body.social_platform2);
+  const handle2 = cleanHandle(text(req.body.social_handle2));
   const fail = (error) => res.status(400).json({ error });
 
   if (name.length < 2 || name.length > 60 || /[<>]/.test(name)) return fail('Enter your name (2 to 60 characters).');
@@ -44,9 +47,17 @@ router.put('/', async (req, res) => {
     return fail('Choose a social network and enter just your username, not a link.');
   }
 
+  if (profession.length > 80) return fail('Keep your profession under 80 characters.');
+  if (handle2 && (!PLATFORMS[platform2] || !isValidHandle(handle2))) {
+    return fail('For the second social account, enter just your username, not a link.');
+  }
+
   await db.prepare('UPDATE users SET name = ?, phone = ? WHERE id = ?').run(name, phone, req.user.id);
   await db.prepare(`UPDATE agents SET bio = ?, photo_url = ?, social_platform = ?, social_handle = ?, profile_published = 1 WHERE id = ?`)
     .run(bio, photo || null, handle ? platform : null, handle || null, current.id);
+
+  await db.prepare('UPDATE agents SET profession = ?, social_platform2 = ?, social_handle2 = ? WHERE id = ?')
+    .run(profession || null, handle2 ? platform2 : null, handle2 || null, current.id);
 
   // Refresh the login cookie so a new name shows straight away.
   const token = signToken({ id: req.user.id, role: 'agent', name, agentId: current.id });

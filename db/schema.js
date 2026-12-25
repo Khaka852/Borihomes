@@ -161,10 +161,24 @@ async function createSchema() {
     social_handle: 'TEXT',
     profile_published: 'INTEGER NOT NULL DEFAULT 0',
     profile_hidden: 'INTEGER NOT NULL DEFAULT 0',
+    profession: 'TEXT',
+    social_platform2: 'TEXT',
+    social_handle2: 'TEXT',
   };
   for (const [name, type] of Object.entries(newAgentColumns)) {
     if (!agentColumns.includes(name)) await db.exec(`ALTER TABLE agents ADD COLUMN ${name} ${type}`);
   }
+
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      agent_id INTEGER NOT NULL REFERENCES agents(id) ON DELETE CASCADE,
+      message TEXT NOT NULL,
+      link TEXT NOT NULL,
+      is_read INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+  `);
 
   // Changes agents ask to make to LIVE listings. Nothing in here touches the
   // public listing until the admin approves it.

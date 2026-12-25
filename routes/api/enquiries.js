@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
+const { notify } = require('../../utils/notify');
 const db = require('../../db/connection');
 const { publicFormLimiter } = require('../../middleware/rateLimiters');
 const { buildWhatsAppLink } = require('../../utils/whatsapp');
@@ -48,6 +49,8 @@ router.post(
         whatsapp = { agentName: agent.name, link: buildWhatsAppLink(agent.phone, waMessage) };
       }
     }
+
+    await notify(property.agent_id, `New enquiry on ${property.property_id}`, '/agent/enquiries');
 
     res.status(201).json({
       enquiryNumber: result.lastInsertRowid,

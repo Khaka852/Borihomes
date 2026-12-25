@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router(); // mounted at /api/admin/property-edits (admin-only: the parent router checks the role)
+const { notify } = require('../../utils/notify');
 const db = require('../../db/connection');
 const { describeChanges, parseChanges, applyChanges } = require('../../utils/propertyEdits');
 const { notifyEditDecision } = require('../../utils/agentEmails');
@@ -45,6 +46,7 @@ router.put('/:id/approve', async (req, res) => {
   }
   res.json({ ok: true });
   notifyEditDecision(edit.id);
+  await notify(edit.agent_id, 'Your listing change was approved', '/agent/properties');
 });
 
 router.put('/:id/reject', async (req, res) => {
@@ -56,6 +58,7 @@ router.put('/:id/reject', async (req, res) => {
   if (!claim.changes) return res.status(409).json({ error: 'This request has already been decided.' });
   res.json({ ok: true });
   notifyEditDecision(edit.id);
+  await notify(edit.agent_id, 'Your listing change was not approved', '/agent/properties');
 });
 
 module.exports = router;

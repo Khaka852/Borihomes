@@ -4,7 +4,8 @@ const db = require('../db/connection');
 const { requirePageRole } = require('../middleware/auth');
 const { KNOWN_AREAS } = require('../utils/locations');
 
-const { PLATFORMS } = require('../utils/social');
+const { PLATFORMS, socialLinks } = require('../utils/social');
+const { toPublicProperty } = require('../utils/propertySerializer');
 
 router.use(requirePageRole('agent'));
 
@@ -17,7 +18,29 @@ router.get('/', async (req, res) => {
     newEnquiries: (await db.prepare("SELECT COUNT(*) c FROM enquiries WHERE assigned_agent_id=? AND status='New'").get(agentId)).c,
     pendingInspections: (await db.prepare("SELECT COUNT(*) c FROM inspections WHERE agent_id=? AND status='Pending'").get(agentId)).c,
   };
-  res.render('agent/dashboard', { title: 'Agent Dashboard — BoriHomes', layout: 'agent/_layout', stats });
+  const agent = await db.prepare(`
+    SELECT u.name, a.id, a.bio, a.photo_url, a.profession, a.social_platform, a.social_handle,
+           a.social_platform2, a.social_handle2, a.profile_published, a.profile_hidden
+    FROM agents a JOIN users u ON u.id = a.user_id WHERE a.id = ?
+  `).get(agentId);
+  if (!agent) return res.redirect('/login');
+  const rows = await db.prepare('SELECT * FROM properties WHERE agent_id = ? ORDER BY created_at DESC, id DESC').all(agentId);
+  const properties = [];
+  for (const r of rows) {
+    const images = await db.prepare('SELECT * FROM property_images WHERE property_id = ? ORDER BY display_order').all(r.id);
+    properties.push(toPublicProperty(r, images.map((i) => ({ url: i.image_url, type: i.image_type }))));
+  }
+  res.render('agent/dashboard', {
+    title: 'Dashboard — BoriHomes',
+    layout: 'agent/_layout',
+    stats,
+    agent,
+    properties,
+    socials: socialLinks(agent),
+    platforms: PLATFORMS,
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || null,
+    uploadPreset: process.env.CLOUDINARY_UPLOAD_PRESET || null,
+  });
 });
 
 router.get('/properties', (req, res) => {
@@ -45,16 +68,7 @@ router.get('/inspections', (req, res) => {
   res.render('agent/inspections', { title: 'Inspections — BoriHomes', layout: 'agent/_layout' });
 });
 
-router.get('/profile', (req, res) => {
-  const cloudName = process.env.CLOUDINARY_CLOUD_NAME || null;
-  const uploadPreset = process.env.CLOUDINARY_UPLOAD_PRESET || null;
-  res.render('agent/profile', {
-    title: 'Profile — BoriHomes',
-    layout: 'agent/_layout',
-    platforms: PLATFORMS,
-    cloudName,
-    uploadPreset,
-  });
-});
+// The profile now lives on the dashboard.
+router.get('/profile', (req, res) => res.redirect('/agent'));
 
 module.exports = router;

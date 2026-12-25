@@ -1,0 +1,12 @@
+<div class="profile-head">
+  <% if (agent.photo_url) { %><img class="agent-avatar" src="<%= agent.photo_url %>" alt="<%= agent.name %>" />
+  <% } else { %><span class="agent-avatar" aria-hidden="true"><%= agent.name.charAt(0).toUpperCase() %></span><% } %>
+  <div>
+    <h1><%= agent.name %></h1>
+    <% if (agent.bio) { %><p class="agent-bio"><%= agent.bio %></p><% } %>
+    <% if (agent.profession) { %><p class="agent-job"><%= agent.profession %></p><% } %>
+    <div class="social-row">
+      <% socials.forEach((s) => { %><a class="btn btn-outline btn-sm" href="<%= s.url %>" target="_blank" rel="noopener nofollow"><%= s.label %></a><% }) %>
+    </div>
+  </div>
+</div>
